@@ -23,7 +23,7 @@ button,.add{cursor:pointer}button:disabled{opacity:.4;cursor:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="none">
 <style>
 header{background:var(--hi);color:#17161a;padding-block:20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
 h1{font-size:clamp(30px,5vw,44px);font-weight:900;line-height:1.05}
@@ -33,7 +33,7 @@ h1{font-size:clamp(30px,5vw,44px);font-weight:900;line-height:1.05}
 </style>
 <header class="pad"><h1>教科書スキャナー</h1>
 <label class="add">写真を追加<input id="pick" type="file" accept="image/*" multiple></label></header>
-<p id="msg" class="pad small" role="status">いま表示しているのは見本です。写真を追加すると消えます。</p>
+<p id="msg" class="pad small" role="status">準備しています…</p>
 
 <style>
 #strip{display:flex;gap:10px;overflow-x:auto;padding-block:14px;list-style:none;margin:0}
@@ -54,6 +54,12 @@ main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding
 .dot::after{content:"";position:absolute;inset:12px;border-radius:50%;background:#ffe636;border:3px solid var(--blue)}
 .dot.mid::after{inset:14px;border-radius:3px;background:#fff}
 </style>
+<style>
+.none main,.none #text,.none footer .row,.none.fresh #tools{display:none!important}
+#empty{padding-block:20px 40px}#empty label{display:grid;gap:10px;place-items:center;text-align:center;border:3px dashed var(--line);border-radius:10px;padding:clamp(36px,9vw,80px) 20px;cursor:pointer}
+#empty b{font-size:clamp(22px,4vw,30px);font-weight:900;line-height:1.3}#empty[hidden]{display:none}
+</style>
+<section id="empty" class="pad" hidden><label for="pick"><b>本や書類の写真を追加</b><span>何枚でもまとめて選べます。暗い色の机や布の上で、ぶれないように撮るときれいに仕上がります。</span></label></section>
 <ol id="strip" class="pad" aria-label="ページ一覧"></ol>
 <main class="pad">
 <section><h2>本の輪郭に合わせる</h2>
@@ -945,7 +951,7 @@ function strip(){
 function result(){const p=P(),o=$('out');if(!p)return;const c=finish(p.view,p,1000);$('fnote').textContent=p.finger?'このページで指を消しました。本文が欠けていないか確認してください。':'';o.width=c.width;o.height=c.height;ctx(o).drawImage(c,0,0);size()}
 function size(){const p=P();if(!p)return;const r=$('stage'),k=Math.min((r.clientWidth-28)/p.view.width,(r.clientHeight-28)/p.view.height);$('frame').style.width=p.view.width*k+'px';const o=$('out'),j=Math.min((r.clientWidth-28)/o.width,(r.clientHeight-28)/o.height);o.style.width=o.width*j+'px'}
 function show(){
-  const p=P(),none=!p;for(const i of['curve','fing','jump','ok','auto','full','rest','mode','modeAll','rot','prev','next','dup','del','clear','save'])$(i).disabled=none||busy;
+  const p=P(),none=!p;document.body.classList.toggle('none',none);document.body.classList.toggle('fresh',none&&!undo);$('empty').hidden=!none||busy;for(const i of['curve','fing','jump','ok','auto','full','rest','mode','modeAll','rot','prev','next','dup','del','clear','save'])$(i).disabled=none||busy;
   $('frame').style.visibility=$('out').style.visibility=none?'hidden':'';
   $('save').textContent=none||p.sample?'PDFにする':`${pages.length}ページをPDFにする`;
   strip();textPane();if(none)return;
@@ -1045,24 +1051,11 @@ $('ocr').onchange=e=>{try{localStorage.setItem('scan-ocr',e.target.checked?1:0)}
 try{if(localStorage.getItem('scan-ocr')==='0')$('ocr').checked=false}catch{}
 const ro=new ResizeObserver(size);ro.observe($('stage'));
 
-/* ---- 見本の写真を描く ---- */
-function sample(){
-  const c=mk(1200,1500),x=ctx(c);x.fillStyle='#5b3c28';x.fillRect(0,0,1200,1500);
-  for(let i=0;i<60;i++){x.fillStyle=i%2?'#0000000f':'#ffffff0a';x.fillRect(0,i*25,1200,9+i%5*3)}
-  x.save();x.transform(.97,.06,-.09,.98,200,110);x.fillStyle='#0006';x.fillRect(14,18,860,1220);x.fillStyle='#f6f1e4';x.fillRect(0,0,860,1220);
-  x.fillStyle='#1c1b1f';x.font='700 46px "Hiragino Sans","Noto Sans CJK JP",sans-serif';x.fillText('光と分子の反応',80,130);
-  x.font='400 27px "Hiragino Mincho ProN","Noto Serif CJK JP",serif';
-  const t=['分子が光を吸収すると、電子は基底状態から','励起状態へ移る。励起された分子は、蛍光を','出す、熱として失う、化学反応を起こす、の','いずれかの道をたどって元の状態へ戻る。'];
-  t.forEach((s,i)=>x.fillText(s,80,215+i*50));t.forEach((s,i)=>x.fillText(s,80,900+i*50));
-  x.strokeStyle='#1c1b1f';x.lineWidth=5;for(const[y,s]of[[760,'基底状態 S0'],[520,'励起状態 S1']]){x.beginPath();x.moveTo(210,y);x.lineTo(500,y);x.stroke();x.fillText(s,530,y+10)}
-  x.strokeStyle='#b3261e';x.beginPath();x.moveTo(350,750);x.lineTo(350,540);x.moveTo(332,566);x.lineTo(350,538);x.lineTo(368,566);x.stroke();x.restore();
-  const g=x.createLinearGradient(0,1300,1100,200);g.addColorStop(0,'#0009');g.addColorStop(.45,'#0005');g.addColorStop(.6,'#0000');x.fillStyle=g;x.fillRect(0,0,1200,1500);return c;
-}
 async function start(){
   try{const d=await db(),r=await new Promise((ok,ng)=>{const q=d.transaction('p').objectStore('p').getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>ng(q.error)});
     busy=true;for(const p of r.sort((a,b)=>a.pos-b.pos))try{pages.push(await prep({id:p.id,blob:p.blob,q:p.q,mode:p.mode,check:p.check,e:p.e,flat:p.flat,keep:p.keep,txt:p.txt,tex:p.tex}));strip()}catch{}busy=false;
     if(pages.length)say(`前回の${pages.length}ページを開きました。`)}catch{busy=false}
-  if(!pages.length){const c=sample();pages=[await prep({id:'sample',sample:true,blob:await jpeg(c,.9),mode:'bw'})]}
+  if(!pages.length)say('写真を追加すると、ここに進み具合が出ます。');
   show();
   window.claude?.use?.('sample')?.then?.(async f=>{if(f&&(await f.limits().catch(()=>null))?.images){ask=f;$('math').hidden=false;document.querySelectorAll('.cl').forEach(e=>e.hidden=false)}}).catch(()=>{});
   dl=await saver();
